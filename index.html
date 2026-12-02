@@ -1,1586 +1,173 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NovaStore Bot — Simulateur Telegram Bot & Mini App</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        /* Thème et variables inspirés de Telegram Web / Mobile & WebApp themeParams */
-        :root {
-            --tg-bg: #efeae2;
-            --tg-bg-pattern: radial-gradient(#d5cec2 1px, transparent 1px);
-            --tg-header-bg: #ffffff;
-            --tg-header-border: #e5e7eb;
-            --tg-text-primary: #111827;
-            --tg-text-secondary: #6b7280;
-            --tg-bubble-in: #ffffff;
-            --tg-bubble-out: #eeffde;
-            --tg-bubble-in-text: #111827;
-            --tg-bubble-out-text: #111827;
-            --tg-time-in: #9ca3af;
-            --tg-time-out: #4fae4e;
-            --tg-inline-bg: rgba(0, 0, 0, 0.05);
-            --tg-inline-hover: rgba(0, 0, 0, 0.1);
-            --tg-inline-text: #1f2937;
-            --tg-accent: #3390ec;
-            --tg-webapp-bg: #f4f4f5;
-            --tg-webapp-card: #ffffff;
-            --tg-webapp-secondary-bg: #e4e4e7;
-            --tg-webapp-border: rgba(0, 0, 0, 0.08);
-        }
-
-        .dark-theme {
-            --tg-bg: #0f161e;
-            --tg-bg-pattern: radial-gradient(#1b2735 1px, transparent 1px);
-            --tg-header-bg: #17212b;
-            --tg-header-border: #0e1621;
-            --tg-text-primary: #f5f5f5;
-            --tg-text-secondary: #7f91a4;
-            --tg-bubble-in: #182533;
-            --tg-bubble-out: #2b5278;
-            --tg-bubble-in-text: #f5f5f5;
-            --tg-bubble-out-text: #ffffff;
-            --tg-time-in: #6c7883;
-            --tg-time-out: #8cb8e4;
-            --tg-inline-bg: rgba(255, 255, 255, 0.08);
-            --tg-inline-hover: rgba(255, 255, 255, 0.15);
-            --tg-inline-text: #ffffff;
-            --tg-accent: #5288c1;
-            --tg-webapp-bg: #131c26;
-            --tg-webapp-card: #1c2733;
-            --tg-webapp-secondary-bg: #24303f;
-            --tg-webapp-border: rgba(255, 255, 255, 0.08);
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #0b111a;
-            margin: 0;
-            padding: 0;
-        }
-
-        /* Zone de chat avec motif subtil Telegram */
-        .tg-chat-area {
-            background-color: var(--tg-bg);
-            background-image: var(--tg-bg-pattern);
-            background-size: 20px 20px;
-            transition: background-color 0.25s ease;
-        }
-
-        .tg-header {
-            background-color: var(--tg-header-bg);
-            border-bottom: 1px solid var(--tg-header-border);
-            color: var(--tg-text-primary);
-            transition: all 0.25s ease;
-        }
-
-        /* Bulles de messages */
-        .msg-bubble-in {
-            background-color: var(--tg-bubble-in);
-            color: var(--tg-bubble-in-text);
-            border-radius: 14px 14px 14px 4px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-            animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .msg-bubble-out {
-            background-color: var(--tg-bubble-out);
-            color: var(--tg-bubble-out-text);
-            border-radius: 14px 14px 4px 14px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-            animation: popIn 0.18s ease-out;
-        }
-
-        /* Boutons Inline Telegram */
-        .tg-inline-btn {
-            background-color: var(--tg-inline-bg);
-            color: var(--tg-inline-text);
-            backdrop-filter: blur(4px);
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 8px 10px;
-            transition: background-color 0.15s, transform 0.1s;
-            cursor: pointer;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            user-select: none;
-        }
-
-        .tg-inline-btn:hover {
-            background-color: var(--tg-inline-hover);
-        }
-
-        .tg-inline-btn:active {
-            transform: scale(0.97);
-        }
-
-        .tg-inline-btn-webapp {
-            background: linear-gradient(135deg, #2AABEE 0%, #229ED9 100%);
-            color: #ffffff !important;
-            font-weight: 600;
-            box-shadow: 0 3px 10px rgba(42, 171, 238, 0.3);
-        }
-
-        .tg-inline-btn-webapp:hover {
-            filter: brightness(1.06);
-            background: linear-gradient(135deg, #2AABEE 0%, #229ED9 100%);
-        }
-
-        /* Tiroir Telegram Mini App (WebApp Sheet) */
-        .tg-miniapp-backdrop {
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
-
-        .tg-miniapp-backdrop.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .tg-miniapp-sheet {
-            background-color: var(--tg-webapp-bg);
-            color: var(--tg-text-primary);
-            transform: translateY(100%);
-            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
-        }
-
-        .tg-miniapp-sheet.open {
-            transform: translateY(0);
-        }
-
-        .webapp-card {
-            background-color: var(--tg-webapp-card);
-            border: 1px solid var(--tg-webapp-border);
-            transition: background-color 0.25s ease, transform 0.15s ease;
-        }
-
-        .webapp-pill {
-            background-color: var(--tg-webapp-card);
-            color: var(--tg-text-secondary);
-            border: 1px solid var(--tg-webapp-border);
-        }
-
-        .webapp-pill.active {
-            background-color: var(--tg-accent);
-            color: #ffffff;
-            border-color: var(--tg-accent);
-        }
-
-        /* Fiche détail produit interne à la Mini App */
-        .webapp-detail-drawer {
-            background-color: var(--tg-webapp-card);
-            color: var(--tg-text-primary);
-            transform: translateY(100%);
-            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .webapp-detail-drawer.open {
-            transform: translateY(0);
-        }
-
-        /* MainButton natif Telegram WebApp */
-        .tg-main-button {
-            background-color: var(--tg-accent);
-            color: #ffffff;
-            transition: transform 0.12s ease, filter 0.15s ease, opacity 0.2s ease;
-        }
-
-        .tg-main-button:hover {
-            filter: brightness(1.07);
-        }
-
-        .tg-main-button:active {
-            transform: scale(0.985);
-        }
-
-        @keyframes popIn {
-            0% { opacity: 0; transform: translateY(8px) scale(0.96); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        /* Scrollbar personnalisée */
-        ::-webkit-scrollbar {
-            width: 4px;
-            height: 4px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(156, 163, 175, 0.35);
-            border-radius: 9999px;
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        /* Animation points de saisie */
-        .typing-dot {
-            animation: typingBounce 1.4s infinite ease-in-out both;
-        }
-        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
-        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
-        @keyframes typingBounce {
-            0%, 80%, 100% { transform: scale(0); }
-            40% { transform: scale(1); }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinestHourRemastered - Play Call of Duty: Finest Hour on PC</title>
+<meta name="description" content="FinestHourRemastered is a native PC port of Call of Duty: Finest Hour (original Xbox) with a remastered renderer. Download it free for Windows and play with sharper graphics, smooth performance, and full keyboard and mouse support.">
+<meta name="keywords" content="FinestHourRemastered, Call of Duty Finest Hour PC, Xbox port, PC port, remastered renderer, Call of Duty Finest Hour download, World War II shooter PC">
+<meta name="robots" content="index, follow">
+<meta name="author" content="FinestHourRemastered">
+<link rel="canonical" href="https://github.com/sujanpdl369/FinestHourRemastered/releases">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FinestHourRemastered - Play Call of Duty: Finest Hour on PC">
+<meta property="og:description" content="A native PC port of Call of Duty: Finest Hour (original Xbox) with a remastered renderer. Simple download for Windows.">
+<meta property="og:url" content="https://github.com/sujanpdl369/FinestHourRemastered/releases">
+<meta property="og:site_name" content="FinestHourRemastered">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FinestHourRemastered - Play Call of Duty: Finest Hour on PC">
+<meta name="twitter:description" content="A native PC port of Call of Duty: Finest Hour (original Xbox) with a remastered renderer. Simple download for Windows.">
 </head>
-<body class="min-h-screen text-slate-100 flex flex-col lg:flex-row items-center justify-center p-2 sm:p-4 lg:p-6 gap-6 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+<body style="margin:0; padding:0; background-color:#f4f6fb; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1f2430; line-height:1.7; -webkit-font-smoothing:antialiased;">
 
-    <!-- NOTIFICATION TOAST -->
-    <div id="toast-notification" class="fixed top-4 right-4 z-50 transform translate-x-full opacity-0 transition-all duration-300 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-        <span id="toast-message">Action effectuée !</span>
+<div style="max-width:860px; margin:0 auto; padding:48px 22px 70px 22px;">
+
+  <div style="background-color:#ffffff; border-radius:18px; box-shadow:0 10px 30px rgba(20,25,45,0.08); padding:42px 34px; border:1px solid #e6eaf3;">
+
+    <h1 style="font-size:2.1rem; line-height:1.25; margin:0 0 14px 0; color:#141a2b; letter-spacing:-0.02em;">🎮 FinestHourRemastered - Play Call of Duty on Modern PCs</h1>
+
+    <p style="font-size:1.08rem; color:#3c4457; margin:0 0 26px 0;">
+      FinestHourRemastered is a native PC port of Call of Duty: Finest Hour, the classic World War II shooter originally released on the Xbox. This project brings the full campaign to Windows computers with a remastered renderer, so the battlefields you remember now look sharper, run smoother, and feel right at home on a modern screen. No console, no emulator setup, and no technical knowledge required — just a simple download and you are on your way.
+    </p>
+
+    <div style="text-align:center; margin:0 0 12px 0;">
+      <a href="https://github.com/sujanpdl369/FinestHourRemastered/releases" style="display:inline-block; background:linear-gradient(135deg, #e0245e 0%, #8e2de2 100%); color:#ffffff; text-decoration:none; font-size:1.15rem; font-weight:700; padding:18px 40px; border-radius:12px; box-shadow:0 8px 22px rgba(142,45,226,0.35); letter-spacing:0.01em;">⬇ Download FinestHourRemastered</a>
+    </div>
+    <p style="text-align:center; font-size:0.92rem; color:#6b7385; margin:0 0 34px 0;">Free to download. Opens the official releases page on GitHub.</p>
+
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">📖 What Is FinestHourRemastered?</h2>
+    <p style="margin:0 0 16px 0; color:#3c4457;">
+      Call of Duty: Finest Hour was a landmark shooter when it arrived on the original Xbox, taking players through the gritty campaigns of World War II across Stalingrad, North Africa, and Western Europe. For years, enjoying it on a computer meant hunting down old hardware or wrestling with complicated emulation software.
+    </p>
+    <p style="margin:0 0 16px 0; color:#3c4457;">
+      FinestHourRemastered changes that. It is a native PC port — meaning the game has been rebuilt to run directly on Windows rather than through an emulator — paired with a remastered renderer that modernizes the way the game draws its graphics. Textures are cleaner, lighting is more convincing, and the whole experience takes advantage of the screen you actually own today.
+    </p>
+    <p style="margin:0 0 16px 0; color:#3c4457;">
+      Everything is delivered as a straightforward download from the project's official releases page. You do not need to compile anything, install developer tools, or edit configuration files to get started. If you can download a file and open it, you can play this port.
+    </p>
+
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">✨ What Makes This Port Special</h2>
+    <ul style="margin:0 0 16px 0; padding-left:22px; color:#3c4457;">
+      <li style="margin-bottom:10px;"><strong>Remastered renderer.</strong> The graphics pipeline has been modernized so the game renders with improved clarity, better colour balance, and cleaner image quality than the original console release.</li>
+      <li style="margin-bottom:10px;"><strong>True native performance.</strong> Because it runs as a Windows application, the game uses your computer's hardware directly. That means faster load times and smoother frame rates on modern machines.</li>
+      <li style="margin-bottom:10px;"><strong>Modern screen support.</strong> Play in widescreen at higher resolutions instead of being locked to the display of a 2000s-era television.</li>
+      <li style="margin-bottom:10px;"><strong>Keyboard and mouse ready.</strong> Aim and move with the controls you are most comfortable with on a computer.</li>
+      <li style="margin-bottom:10px;"><strong>Faithful to the original.</strong> The campaign, missions, weapons, and atmosphere stay true to the Xbox classic. This is a remaster of the presentation, not a rewrite of the game you love.</li>
+      <li style="margin-bottom:10px;"><strong>Free and open on GitHub.</strong> The project lives in a public repository, so the download is always available from one trusted source.</li>
+    </ul>
+
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">💻 System Requirements</h2>
+    <p style="margin:0 0 14px 0; color:#3c4457;">The port targets everyday Windows gaming hardware. If your computer was built or bought in the last several years, you are very likely ready to play.</p>
+    <div style="overflow-x:auto; margin:0 0 16px 0;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.97rem; color:#3c4457;">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:12px 14px; background-color:#f0f3fa; border:1px solid #e2e7f2; border-radius:8px 0 0 0;">Component</th>
+            <th style="text-align:left; padding:12px 14px; background-color:#f0f3fa; border:1px solid #e2e7f2;">Minimum</th>
+            <th style="text-align:left; padding:12px 14px; background-color:#f0f3fa; border:1px solid #e2e7f2;">Recommended</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;"><strong>Operating System</strong></td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">Windows 10 (64-bit)</td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">Windows 11 (64-bit)</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;"><strong>Processor</strong></td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">Dual-core 2.0 GHz</td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">Quad-core 3.0 GHz or better</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;"><strong>Memory</strong></td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">4 GB RAM</td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">8 GB RAM or more</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;"><strong>Graphics</strong></td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">DirectX 11 compatible card with 1 GB memory</td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">DirectX 12 compatible card with 4 GB memory</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;"><strong>Storage</strong></td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">5 GB free space</td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">10 GB free space on an SSD</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;"><strong>Input</strong></td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">Keyboard and mouse</td>
+            <td style="padding:12px 14px; border:1px solid #e2e7f2;">Keyboard, mouse, or gamepad</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <!-- ========================================== -->
-    <!-- CADRE TÉLÉPHONE : CHAT BOT + MINI APP      -->
-    <!-- ========================================== -->
-    <div class="w-full max-w-[430px] h-[88vh] max-h-[840px] min-h-[620px] flex flex-col rounded-[2.2rem] overflow-hidden shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] border-[6px] border-slate-800 bg-slate-900 relative shrink-0">
-        
-        <!-- Barre d'état téléphone -->
-        <div id="phone-statusbar" class="tg-header px-5 pt-2 pb-1 flex justify-between items-center text-[11px] font-semibold select-none z-30">
-            <span id="clock-time">12:28</span>
-            <div class="w-20 h-4 bg-black rounded-full mx-auto"></div>
-            <div class="flex items-center gap-1.5">
-                <span>5G</span>
-                <div class="w-5 h-2.5 border border-current rounded-sm p-0.5 flex items-center">
-                    <div class="w-full h-full bg-current rounded-[1px]"></div>
-                </div>
-            </div>
-        </div>
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">🚀 Getting Started</h2>
+    <p style="margin:0 0 16px 0; color:#3c4457;">
+      Downloading FinestHourRemastered takes only a moment. Everything is hosted on the official releases page, which is the safest place to grab the latest build of the port.
+    </p>
 
-        <!-- En-tête Telegram Bot -->
-        <header class="tg-header px-3 py-2.5 flex items-center justify-between z-10 shadow-sm">
-            <div class="flex items-center gap-2.5">
-                <button onclick="sendUserCommand('/start')" title="Redémarrer le bot" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition text-[#3390ec]">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path></svg>
-                </button>
-                <!-- Avatar Bot -->
-                <div class="relative">
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#2AABEE] to-[#1d74b8] flex items-center justify-center text-white font-bold text-lg shadow-inner">
-                        🛍️
-                    </div>
-                    <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-[#17212b] rounded-full"></span>
-                </div>
-                <div>
-                    <div class="flex items-center gap-1">
-                        <h1 class="font-semibold text-[15px] leading-tight">NovaStore Bot</h1>
-                        <svg class="w-4 h-4 text-[#3390ec]" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-1.9 14.7L6 12.6l1.5-1.5 2.6 2.6 6.4-6.4 1.5 1.5-7.9 7.9z"/>
-                        </svg>
-                    </div>
-                    <p id="bot-status-text" class="text-xs" style="color: var(--tg-text-secondary)">bot</p>
-                </div>
-            </div>
+    <ol style="margin:0 0 20px 0; padding-left:22px; color:#3c4457;">
+      <li style="margin-bottom:12px;"><strong>Open the download page.</strong> Click the large button below or at the top of this page. It takes you straight to the official GitHub releases listing for FinestHourRemastered.</li>
+      <li style="margin-bottom:12px;"><strong>Visit this link to download the application.</strong> On the releases page, select the most recent release at the top of the list, then choose the download file attached to it.</li>
+      <li style="margin-bottom:12px;"><strong>Wait for the download to finish.</strong> A progress bar in your browser will show you when the file has been saved to your computer. Files usually land in your Downloads folder.</li>
+      <li style="margin-bottom:12px;"><strong>Launch the game from the downloaded file.</strong> Once the download completes, open the file you just saved and the port will start up on your PC.</li>
+    </ol>
 
-            <!-- Actions En-tête -->
-            <div class="flex items-center gap-1">
-                <button onclick="openMiniApp('shop')" class="px-2.5 py-1 rounded-full bg-[#3390ec]/10 text-[#3390ec] text-xs font-semibold hover:bg-[#3390ec]/20 transition" title="Lancer la Mini App">
-                    App ↗
-                </button>
-                <button onclick="toggleTheme()" id="theme-toggle-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition" title="Changer le thème (Clair / Sombre)">
-                    <span id="theme-icon">🌙</span>
-                </button>
-            </div>
-        </header>
+    <div style="text-align:center; margin:26px 0 10px 0;">
+      <a href="https://github.com/sujanpdl369/FinestHourRemastered/releases" style="display:inline-block; background:linear-gradient(135deg, #1f8a70 0%, #0b6e9e 100%); color:#ffffff; text-decoration:none; font-size:1.08rem; font-weight:700; padding:16px 34px; border-radius:12px; box-shadow:0 8px 20px rgba(11,110,158,0.3);">⬇ Go to the Download Page</a>
+    </div>
+    <p style="text-align:center; font-size:0.92rem; color:#6b7385; margin:0 0 18px 0;">Visit this link to download the application.</p>
 
-        <!-- Zone de discussion Telegram (Accueil propre sans catalogue) -->
-        <main id="chat-messages" class="tg-chat-area flex-1 overflow-y-auto p-3 space-y-3 flex flex-col">
-            <div class="self-center my-1">
-                <span class="bg-black/25 text-white text-[11px] font-medium px-3 py-1 rounded-full backdrop-blur-sm">
-                    Aujourd'hui
-                </span>
-            </div>
-        </main>
-
-        <!-- Indicateur "en train d'écrire..." -->
-        <div id="typing-indicator" class="hidden tg-chat-area px-4 pb-2">
-            <div class="msg-bubble-in inline-flex items-center gap-1.5 px-3.5 py-2.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-gray-400 typing-dot"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-gray-400 typing-dot"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-gray-400 typing-dot"></span>
-            </div>
-        </div>
-
-        <!-- Menu déroulant Commandes (/start, /commandes, /support) -->
-        <div id="slash-menu" class="hidden tg-header border-t px-2 py-1.5 space-y-1 shadow-lg z-20">
-            <button onclick="sendUserCommand('/start')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between text-sm">
-                <span class="font-semibold text-[#3390ec]">/start</span>
-                <span class="text-xs opacity-70">Accueil & Bouton Boutique</span>
-            </button>
-            <button onclick="sendUserCommand('/commandes')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between text-sm">
-                <span class="font-semibold text-[#3390ec]">/commandes</span>
-                <span class="text-xs opacity-70">Historique de vos achats</span>
-            </button>
-            <button onclick="sendUserCommand('/support')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between text-sm">
-                <span class="font-semibold text-[#3390ec]">/support</span>
-                <span class="text-xs opacity-70">Livraison, retours & FAQ</span>
-            </button>
-        </div>
-
-        <!-- Barre de saisie Telegram avec Bouton Menu WebApp natif -->
-        <div class="tg-header px-2.5 py-2.5 flex items-center gap-2 z-10">
-            <!-- Bouton WebApp Menu Button authentique Telegram -->
-            <button onclick="openMiniApp('shop')" class="bg-[#3390ec] hover:bg-[#287fd6] text-white px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition shrink-0 shadow-sm">
-                <span>🛍️</span>
-                <span>Boutique</span>
-            </button>
-
-            <button onclick="toggleSlashMenu()" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-xs font-mono font-bold opacity-70 hover:opacity-100 transition shrink-0" title="Commandes du bot">
-                /
-            </button>
-
-            <form id="chat-form" onsubmit="handleFormSubmit(event)" class="flex-1 flex items-center gap-1">
-                <input 
-                    type="text" 
-                    id="chat-input" 
-                    placeholder="Message ou /start..." 
-                    autocomplete="off"
-                    class="w-full bg-transparent text-sm focus:outline-none py-1 px-1"
-                    style="color: var(--tg-text-primary);"
-                >
-                <button type="submit" class="p-1.5 rounded-full text-[#3390ec] hover:bg-[#3390ec]/10 transition shrink-0" title="Envoyer">
-                    <svg class="w-5 h-5 transform rotate-90" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
-                    </svg>
-                </button>
-            </form>
-        </div>
-
-        <!-- ======================================================= -->
-        <!-- TIROIR TELEGRAM MINI APP (WEBAPP OVERLAY ~93% ÉCRAN)    -->
-        <!-- ======================================================= -->
-        <div id="miniapp-backdrop" onclick="closeMiniApp()" class="tg-miniapp-backdrop absolute inset-0 bg-black/55 backdrop-blur-[2px] z-20"></div>
-
-        <section id="miniapp-sheet" class="tg-miniapp-sheet absolute inset-x-0 bottom-0 top-7 rounded-t-[1.5rem] shadow-2xl z-30 flex flex-col overflow-hidden">
-            
-            <!-- Barre supérieure native Telegram Mini App -->
-            <div class="tg-header px-4 py-2.5 flex items-center justify-between shrink-0 select-none">
-                <button id="webapp-left-btn" onclick="handleWebAppHeaderBack()" class="text-[#3390ec] text-sm font-medium hover:opacity-80 transition min-w-[65px] text-left">
-                    Fermer
-                </button>
-                <div class="text-center">
-                    <div class="font-bold text-[14px] leading-tight">NovaStore</div>
-                    <div class="text-[11px] leading-tight" style="color: var(--tg-text-secondary)">Mini-application</div>
-                </div>
-                <div class="min-w-[65px] flex justify-end items-center gap-1.5">
-                    <button onclick="toggleTheme()" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-xs" title="Thème Clair/Sombre">
-                        <span id="webapp-theme-icon">🌙</span>
-                    </button>
-                    <button onclick="closeMiniApp()" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-xs opacity-70" title="Fermer la Mini App">
-                        •••
-                    </button>
-                </div>
-            </div>
-
-            <!-- VUE 1 DE LA MINI APP : VITRINE & CATALOGUE -->
-            <div id="webapp-view-shop" class="flex-1 overflow-y-auto p-3.5 pb-24 space-y-3.5">
-                
-                <!-- Bannière Promotionnelle -->
-                <div class="rounded-2xl bg-gradient-to-r from-[#2AABEE] via-[#229ED9] to-indigo-600 p-4 text-white shadow-md relative overflow-hidden">
-                    <div class="relative z-10">
-                        <span class="inline-block bg-white/20 backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1">
-                            Offre Bienvenue
-                        </span>
-                        <h3 class="font-extrabold text-base leading-snug">-10% sur votre commande</h3>
-                        <p class="text-xs text-white/90 mt-0.5">Code promo : <span class="font-mono font-bold bg-black/25 px-1.5 py-0.5 rounded">WELCOME10</span></p>
-                    </div>
-                    <span class="absolute -right-2 -bottom-3 text-6xl opacity-25 select-none">🛍️</span>
-                </div>
-
-                <!-- Barre de recherche -->
-                <div class="relative">
-                    <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                    <input 
-                        type="text" 
-                        id="webapp-search-input" 
-                        oninput="renderWebAppProducts()" 
-                        placeholder="Rechercher un article, une marque..." 
-                        class="webapp-card w-full pl-9 pr-3 py-2 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#3390ec]"
-                    >
-                </div>
-
-                <!-- Filtres Catégories Horizontaux -->
-                <div id="webapp-category-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                    <!-- Pilules injectées en JS -->
-                </div>
-
-                <!-- Grille Produits 2 colonnes -->
-                <div id="webapp-product-grid" class="grid grid-cols-2 gap-2.5">
-                    <!-- Cartes produits injectées en JS -->
-                </div>
-            </div>
-
-            <!-- VUE 2 DE LA MINI APP : PANIER & PAIEMENT -->
-            <div id="webapp-view-cart" class="hidden flex-1 overflow-y-auto p-3.5 pb-24 space-y-3.5">
-                <div class="flex items-center justify-between">
-                    <h3 class="font-bold text-base">🛒 Mon Panier</h3>
-                    <button onclick="clearWebAppCart()" class="text-xs text-rose-500 hover:underline font-medium">Vider le panier</button>
-                </div>
-
-                <!-- Liste des articles du panier -->
-                <div id="webapp-cart-items" class="space-y-2.5">
-                    <!-- Articles injectés en JS -->
-                </div>
-
-                <!-- Code Promo -->
-                <div class="webapp-card rounded-2xl p-3 space-y-2">
-                    <label class="block text-xs font-semibold opacity-80">🎟️ Code promotionnel</label>
-                    <div class="flex gap-2">
-                        <input type="text" id="webapp-promo-input" placeholder="Ex: WELCOME10" class="flex-1 bg-transparent border border-black/15 dark:border-white/15 rounded-xl px-3 py-1.5 text-xs uppercase focus:outline-none focus:border-[#3390ec]">
-                        <button onclick="applyPromoCode()" class="bg-[#3390ec] text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl hover:opacity-90 transition">
-                            Appliquer
-                        </button>
-                    </div>
-                    <p id="promo-feedback" class="hidden text-[11px] font-medium"></p>
-                </div>
-
-                <!-- Informations de livraison pré-remplies Telegram -->
-                <div class="webapp-card rounded-2xl p-3 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold opacity-80">📍 Livraison Express</span>
-                        <span class="text-[11px] text-[#3390ec] font-medium">@pepito21</span>
-                    </div>
-                    <input type="text" id="webapp-customer-name" value="Alex Martin (@pepito21)" placeholder="Nom complet" class="w-full bg-transparent border border-black/15 dark:border-white/15 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#3390ec]">
-                    <input type="text" id="webapp-customer-address" value="14 Rue de la Paix, 67300 Schiltigheim" placeholder="Adresse complète de livraison" class="w-full bg-transparent border border-black/15 dark:border-white/15 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#3390ec]">
-                </div>
-
-                <!-- Résumé Financier -->
-                <div id="webapp-cart-summary" class="webapp-card rounded-2xl p-3.5 space-y-1.5 text-xs">
-                    <!-- Résumé injecté en JS -->
-                </div>
-            </div>
-
-            <!-- FICHE DÉTAIL PRODUIT (SLIDE-UP INTERNE MINI APP) -->
-            <div id="webapp-detail-backdrop" onclick="closeProductDetail()" class="hidden absolute inset-0 bg-black/50 z-30"></div>
-            <div id="webapp-detail-drawer" class="webapp-detail-drawer absolute inset-x-0 bottom-0 rounded-t-3xl p-4 pb-6 z-40 shadow-2xl border-t border-black/10 dark:border-white/10 max-h-[82%] overflow-y-auto">
-                <div class="w-10 h-1 bg-gray-400/40 rounded-full mx-auto mb-3"></div>
-                <div id="webapp-detail-content">
-                    <!-- Contenu fiche produit injecté en JS -->
-                </div>
-            </div>
-
-            <!-- BOUTON PRINCIPAL NATIF TELEGRAM WEBAPP (MainButton) -->
-            <div id="webapp-mainbutton-bar" class="hidden tg-header border-t p-3 z-20 shrink-0">
-                <button id="webapp-main-btn" onclick="handleMainButtonClick()" class="tg-main-button w-full py-3 px-4 rounded-xl font-bold text-sm shadow-lg flex items-center justify-between">
-                    <span id="main-btn-label">Voir le panier</span>
-                    <span id="main-btn-price" class="bg-black/20 px-2.5 py-0.5 rounded-lg text-xs font-extrabold">0,00 €</span>
-                </button>
-            </div>
-        </section>
+    <div style="background-color:#f0f7ff; border-left:5px solid #2f80ed; border-radius:10px; padding:18px 20px; margin:0 0 16px 0; color:#26354d;">
+      <strong>Good to know:</strong> always take the newest release listed at the top of the page. Older entries further down are previous versions kept for reference, and they may not include the latest renderer improvements.
     </div>
 
-    <!-- ========================================== -->
-    <!-- PANNEAU ADMIN & GÉNÉRATEUR CODE PRODUCTION -->
-    <!-- ========================================== -->
-    <div class="w-full max-w-xl bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5">
-        
-        <!-- En-tête Panneau Admin -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-400 rounded-full border border-sky-500/30">Studio Mini App</span>
-                    <h2 class="text-lg sm:text-xl font-bold text-white">Catalogue & Code Production</h2>
-                </div>
-                <p class="text-xs sm:text-sm text-slate-400 mt-1">Personnalisez les articles de la Mini App ou récupérez le code complet (Bot + WebApp).</p>
-            </div>
-            
-            <!-- Onglets Admin -->
-            <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-                <button onclick="switchAdminTab('products')" id="tab-products" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition">
-                    📦 Catalogue
-                </button>
-                <button onclick="switchAdminTab('code')" id="tab-code" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
-                    💻 Code Production
-                </button>
-            </div>
-        </div>
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">🕹️ Tips for Your First Session</h2>
+    <ul style="margin:0 0 16px 0; padding-left:22px; color:#3c4457;">
+      <li style="margin-bottom:10px;">Open the settings menu before you start a mission and set the resolution to match your display. This makes the remastered renderer look its best.</li>
+      <li style="margin-bottom:10px;">If the game feels too dark on a modern monitor, raise the brightness setting one or two steps. The original release was tuned for older televisions.</li>
+      <li style="margin-bottom:10px;">Take a few minutes to adjust mouse sensitivity in the controls menu. Small tweaks make a large difference in aiming comfort.</li>
+      <li style="margin-bottom:10px;">Keep the downloaded file somewhere you can find again, such as a dedicated games folder, so future updates are easy to place alongside it.</li>
+    </ul>
 
-        <!-- ONGLET 1 : GESTION DU CATALOGUE DE LA MINI APP -->
-        <div id="admin-panel-products" class="space-y-4">
-            <form id="add-product-form" onsubmit="handleAddProduct(event)" class="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
-                        <span>✨</span> Ajouter un article dans la Mini App
-                    </h3>
-                    <button type="button" onclick="openMiniApp('shop')" class="text-xs text-sky-400 hover:text-sky-300 font-medium">
-                        Ouvrir l'app ↗
-                    </button>
-                </div>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Nom du produit *</label>
-                        <input type="text" id="prod-name" required placeholder="Ex: Clavier Mécanique Sans Fil" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Prix (€) *</label>
-                            <input type="number" id="prod-price" step="0.01" min="1" required placeholder="89.90" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Badge (opt.)</label>
-                            <input type="text" id="prod-badge" placeholder="Nouveau / -15%" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                        </div>
-                    </div>
-                </div>
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">🛠️ Troubleshooting</h2>
+    <p style="margin:0 0 12px 0; color:#3c4457;"><strong>The download will not start.</strong> Refresh the releases page and click the file link again. Some browsers block downloads until you confirm with a small prompt in the corner of the window.</p>
+    <p style="margin:0 0 12px 0; color:#3c4457;"><strong>Windows shows a warning when opening the file.</strong> This is a standard SmartScreen notice for newly published software. Choose the option to keep and run the file if you downloaded it from the official releases page linked here.</p>
+    <p style="margin:0 0 12px 0; color:#3c4457;"><strong>The game runs slowly.</strong> Close other programs in the background, lower the resolution in the settings menu, and confirm your graphics card drivers are up to date.</p>
+    <p style="margin:0 0 12px 0; color:#3c4457;"><strong>The window opens but appears blank.</strong> Close the application completely, reopen it, and try switching the game to windowed mode from the settings.</p>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Catégorie</label>
-                        <select id="prod-category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                            <option value="High-Tech">📱 High-Tech</option>
-                            <option value="Montres">⌚ Montres</option>
-                            <option value="Mode">👕 Mode</option>
-                            <option value="Maison">🏠 Maison</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Icône / Visuel</label>
-                        <select id="prod-emoji" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                            <option value="⌨️">⌨️ Clavier / Setup</option>
-                            <option value="🎧">🎧 Audio / Casque</option>
-                            <option value="⌚">⌚ Montre / Bracelet</option>
-                            <option value="👟">👟 Sneakers / Mode</option>
-                            <option value="🎒">🎒 Sac / Accessoire</option>
-                            <option value="🕯️">🕯️ Lampe / Déco</option>
-                            <option value="🎮">🎮 Console / Gaming</option>
-                        </select>
-                    </div>
-                </div>
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">❓ Frequently Asked Questions</h2>
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Description détaillée *</label>
-                    <input type="text" id="prod-desc" required placeholder="Switchs tactiles silencieux, châssis aluminium, autonomie 4 semaines..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                </div>
+    <h3 style="font-size:1.08rem; margin:20px 0 6px 0; color:#1d2740;">Is FinestHourRemastered free to download?</h3>
+    <p style="margin:0 0 14px 0; color:#3c4457;">Yes. The port is distributed through a public GitHub releases page and can be downloaded at no cost.</p>
 
-                <button type="submit" class="w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold py-2.5 rounded-xl text-sm shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2">
-                    <span>➕ Ajouter à la Mini App</span>
-                </button>
-            </form>
+    <h3 style="font-size:1.08rem; margin:20px 0 6px 0; color:#1d2740;">Do I need an Xbox console to play it?</h3>
+    <p style="margin:0 0 14px 0; color:#3c4457;">No. FinestHourRemastered is a native PC port that runs directly on Windows, so no console hardware is required.</p>
 
-            <!-- Liste compacte des articles -->
-            <div class="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Produits dans la Mini App (<span id="admin-product-count">0</span>)</h4>
-                    <button onclick="resetCatalog()" class="text-xs text-slate-500 hover:text-rose-400 transition">Réinitialiser</button>
-                </div>
-                <div id="admin-product-list" class="max-h-48 overflow-y-auto space-y-2 pr-1">
-                    <!-- Liste injectée en JS -->
-                </div>
-            </div>
-        </div>
+    <h3 style="font-size:1.08rem; margin:20px 0 6px 0; color:#1d2740;">What is a remastered renderer?</h3>
+    <p style="margin:0 0 14px 0; color:#3c4457;">The renderer is the part of the game that draws the picture on your screen. A remastered renderer is a modernized version that produces cleaner, sharper visuals while keeping the original artwork and missions intact.</p>
 
-        <!-- ONGLET 2 : CODE SOURCE PRODUCTION (BOT + MINI APP HTML) -->
-        <div id="admin-panel-code" class="hidden space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex gap-1.5">
-                    <button onclick="selectCodePart('bot_python')" id="code-tab-bot_python" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
-                        1. Bot Python (aiogram 3)
-                    </button>
-                    <button onclick="selectCodePart('webapp_html')" id="code-tab-webapp_html" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition">
-                        2. Page Mini App (index.html)
-                    </button>
-                </div>
-                <button onclick="copyBotCode()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white flex items-center gap-1.5 transition">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                    <span>Copier</span>
-                </button>
-            </div>
+    <h3 style="font-size:1.08rem; margin:20px 0 6px 0; color:#1d2740;">Which version should I download?</h3>
+    <p style="margin:0 0 14px 0; color:#3c4457;">Always choose the newest release at the top of the releases page. It contains the most recent fixes and improvements to the port.</p>
 
-            <textarea id="bot-source-code" readonly class="w-full h-72 bg-slate-950 text-emerald-300 font-mono text-xs p-4 rounded-2xl border border-slate-800 focus:outline-none resize-none leading-relaxed"></textarea>
-            
-            <div class="bg-sky-500/10 border border-sky-500/20 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
-                <p class="font-semibold text-sky-400">🚀 Comment déployer en 2 étapes :</p>
-                <p>1. Hébergez <code>index.html</code> sur une URL HTTPS (Vercel, Netlify ou GitHub Pages).</p>
-                <p>2. Renseignez cette URL dans <code>WEBAPP_URL</code> du bot Python : Telegram ouvrira automatiquement votre boutique dans la Mini App !</p>
-            </div>
-        </div>
+    <h3 style="font-size:1.08rem; margin:20px 0 6px 0; color:#1d2740;">How much disk space do I need?</h3>
+    <p style="margin:0 0 14px 0; color:#3c4457;">Around 5 GB of free space is the minimum, and 10 GB is recommended so you have room for save data and future updates.</p>
 
+    <h3 style="font-size:1.08rem; margin:20px 0 6px 0; color:#1d2740;">Can I use a controller?</h3>
+    <p style="margin:0 0 14px 0; color:#3c4457;">Yes. The port supports both keyboard and mouse and a connected gamepad, so you can play the way that feels most natural.</p>
+
+    <h2 style="font-size:1.45rem; margin:38px 0 14px 0; color:#141a2b; border-bottom:2px solid #eef1f8; padding-bottom:10px;">📦 Start Your Download</h2>
+    <p style="margin:0 0 18px 0; color:#3c4457;">
+      Everything you need is on the official releases page. Visit this link to download the application, choose the latest release, and you will be back on the battlefield in minutes with the remastered renderer doing the heavy lifting.
+    </p>
+    <div style="text-align:center; margin:0 0 8px 0;">
+      <a href="https://github.com/sujanpdl369/FinestHourRemastered/releases" style="display:inline-block; background:linear-gradient(135deg, #f7971e 0%, #d63447 100%); color:#ffffff; text-decoration:none; font-size:1.12rem; font-weight:700; padding:17px 38px; border-radius:12px; box-shadow:0 8px 22px rgba(214,52,71,0.32);">⬇ Download FinestHourRemastered Now</a>
     </div>
 
-    <!-- ========================================== -->
-    <!-- LOGIQUE JAVASCRIPT BOT + MINI APP          -->
-    <!-- ========================================== -->
-    <script>
-        // --- 1. CATALOGUE DE LA MINI APP ---
-        const DEFAULT_PRODUCTS = [
-            {
-                id: 'p1',
-                name: 'AirPods Max Studio',
-                category: 'High-Tech',
-                price: 189.00,
-                badge: 'Best-seller',
-                emoji: '🎧',
-                gradient: 'from-blue-500/20 to-indigo-500/20',
-                variants: ['Noir Sidéral', 'Argent', 'Bleu Nuit'],
-                shortSpec: 'ANC Hybride • 35h autonomie',
-                desc: 'Casque circum-auriculaire sans fil avec réduction de bruit active adaptative, audio spatial dynamique et coussinets à mémoire de forme.'
-            },
-            {
-                id: 'p2',
-                name: 'Chrono Watch Ultra',
-                category: 'Montres',
-                price: 229.00,
-                badge: '-15%',
-                emoji: '⌚',
-                gradient: 'from-cyan-500/20 to-teal-500/20',
-                variants: ['Titane 45mm', 'Noir Mat 45mm'],
-                shortSpec: 'AMOLED • GPS Double Fréquence',
-                desc: 'Boîtier en titane brossé, verre saphir inrayable, suivi santé avancé ECG et étanchéité 100 mètres.'
-            },
-            {
-                id: 'p3',
-                name: 'Chargeur MagSafe 3-en-1',
-                category: 'High-Tech',
-                price: 59.90,
-                badge: 'Nouveau',
-                emoji: '🔋',
-                gradient: 'from-emerald-500/20 to-green-500/20',
-                variants: ['Blanc Givré', 'Gris Anthracite'],
-                shortSpec: 'Charge rapide 30W • Pliable',
-                desc: 'Station de recharge magnétique compacte pour smartphone, montre connectée et boîtier d’écouteurs simultanément.'
-            },
-            {
-                id: 'p4',
-                name: 'Hoodie Heavyweight 480g',
-                category: 'Mode',
-                price: 69.00,
-                badge: '',
-                emoji: '👕',
-                gradient: 'from-violet-500/20 to-purple-500/20',
-                variants: ['S', 'M', 'L', 'XL'],
-                shortSpec: '100% Coton Bio • Coupe Boxy',
-                desc: 'Molleton épais 480 GSM brossé à l’intérieur pour un confort thermique optimal et une tenue impeccable.'
-            },
-            {
-                id: 'p5',
-                name: 'Sac à Dos Tech Nomad',
-                category: 'Mode',
-                price: 84.50,
-                badge: 'Étanche',
-                emoji: '🎒',
-                gradient: 'from-amber-500/20 to-orange-500/20',
-                variants: ['Noir Ballistic', 'Olive'],
-                shortSpec: 'Laptop 16" • Zips YKK étanches',
-                desc: 'Conçu pour les déplacements urbains : compartiment ordinateur suspendu, ouverture valise 180° et tissu Cordura imperméable.'
-            },
-            {
-                id: 'p6',
-                name: 'Lampe Ambiance Halo',
-                category: 'Maison',
-                price: 44.00,
-                badge: '',
-                emoji: '💡',
-                gradient: 'from-rose-500/20 to-pink-500/20',
-                variants: ['Chêne Clair', 'Noyer Foncé'],
-                shortSpec: 'LED RGBWW • Contrôle Tactile',
-                desc: 'Lumière d’ambiance douce sans scintillement avec base en bois massif et variateur d’intensité progressif.'
-            }
-        ];
+  </div>
 
-        // --- 2. ÉTAT GLOBAL ---
-        let products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-        let cart = []; // [{ key, productId, variant, qty }]
-        let orders = [];
-        let activeCategory = 'Tout';
-        let activeWebAppView = 'shop'; // 'shop' | 'cart'
-        let selectedProduct = null;
-        let selectedVariant = '';
-        let detailQty = 1;
-        let discountRate = 0; // ex: 0.10 pour WELCOME10
-        let appliedPromoCode = '';
-        let currentCodePart = 'bot_python';
-        let isDarkTheme = false;
+</div>
 
-        // --- 3. UTILITAIRES ---
-        function getCurrentTime() {
-            return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        }
-
-        function formatPrice(val) {
-            return val.toFixed(2).replace('.', ',') + ' €';
-        }
-
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
-
-        function showToast(msg) {
-            const toast = document.getElementById('toast-notification');
-            document.getElementById('toast-message').textContent = msg;
-            toast.classList.remove('translate-x-full', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-x-full', 'opacity-0');
-            }, 2600);
-        }
-
-        function scrollToBottom() {
-            const chatArea = document.getElementById('chat-messages');
-            setTimeout(() => {
-                chatArea.scrollTop = chatArea.scrollHeight;
-            }, 40);
-        }
-
-        function toggleTheme() {
-            isDarkTheme = !isDarkTheme;
-            document.body.classList.toggle('dark-theme', isDarkTheme);
-            const icon = isDarkTheme ? '☀️' : '🌙';
-            document.getElementById('theme-icon').textContent = icon;
-            document.getElementById('webapp-theme-icon').textContent = icon;
-        }
-
-        function toggleSlashMenu() {
-            document.getElementById('slash-menu').classList.toggle('hidden');
-        }
-
-        // --- 4. MESSAGES DU BOT TELEGRAM (PAGE D'ACCUEIL SANS CATALOGUE) ---
-        function appendUserMessage(text) {
-            const chatArea = document.getElementById('chat-messages');
-            const wrapper = document.createElement('div');
-            wrapper.className = 'self-end max-w-[82%] flex flex-col items-end';
-            wrapper.innerHTML = `
-                <div class="msg-bubble-out px-3.5 py-2 text-[14px] leading-snug">
-                    <span class="whitespace-pre-line">${escapeHtml(text)}</span>
-                    <span class="inline-flex items-center gap-0.5 text-[10px] ml-2 float-right mt-1.5" style="color: var(--tg-time-out)">
-                        ${getCurrentTime()}
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7m-5 6l4 4L24 7"></path></svg>
-                    </span>
-                </div>
-            `;
-            chatArea.appendChild(wrapper);
-            scrollToBottom();
-        }
-
-        function appendBotMessage({ html, inlineKeyboard = [] }, delay = 280) {
-            const typingEl = document.getElementById('typing-indicator');
-            const statusText = document.getElementById('bot-status-text');
-            
-            typingEl.classList.remove('hidden');
-            statusText.textContent = 'écrit...';
-            statusText.style.color = '#3390ec';
-            scrollToBottom();
-
-            setTimeout(() => {
-                typingEl.classList.add('hidden');
-                statusText.textContent = 'bot';
-                statusText.style.color = 'var(--tg-text-secondary)';
-
-                const chatArea = document.getElementById('chat-messages');
-                const wrapper = document.createElement('div');
-                wrapper.className = 'self-start max-w-[88%] flex flex-col gap-1';
-
-                let keyboardHtml = '';
-                if (inlineKeyboard.length > 0) {
-                    keyboardHtml = `<div class="flex flex-col gap-1.5 mt-0.5">`;
-                    inlineKeyboard.forEach(row => {
-                        keyboardHtml += `<div class="grid gap-1.5" style="grid-template-columns: repeat(${row.length}, minmax(0, 1fr));">`;
-                        row.forEach(btn => {
-                            const extraClass = btn.isWebApp ? 'tg-inline-btn-webapp' : '';
-                            keyboardHtml += `
-                                <button onclick="${btn.onClick}" class="tg-inline-btn ${extraClass}">
-                                    ${btn.text}
-                                </button>
-                            `;
-                        });
-                        keyboardHtml += `</div>`;
-                    });
-                    keyboardHtml += `</div>`;
-                }
-
-                wrapper.innerHTML = `
-                    <div class="msg-bubble-in p-3.5 text-[14px] leading-relaxed">
-                        <div>${html}</div>
-                        <div class="text-right text-[10px] mt-1 select-none" style="color: var(--tg-time-in)">
-                            ${getCurrentTime()}
-                        </div>
-                    </div>
-                    ${keyboardHtml}
-                `;
-
-                chatArea.appendChild(wrapper);
-                scrollToBottom();
-            }, delay);
-        }
-
-        function sendBotWelcome(delay = 220) {
-            appendBotMessage({
-                html: `
-                    <p class="font-bold text-[15px] mb-1">👋 Bienvenue sur NovaStore !</p>
-                    <p class="text-[13.5px] opacity-90 mb-2">Notre boutique officielle est disponible directement sous forme d'application intégrée à Telegram.</p>
-                    <p class="text-xs opacity-75">Appuyez sur le bouton ci-dessous pour parcourir nos collections, comparer les prix et commander en 1 clic :</p>
-                `,
-                inlineKeyboard: [
-                    [{ text: '🛍️ Ouvrir la Boutique (Mini App)', onClick: "openMiniApp('shop')", isWebApp: true }],
-                    [
-                        { text: '📦 Mes Commandes', onClick: 'showOrdersInChat()' },
-                        { text: '💬 Support / FAQ', onClick: 'showSupportInChat()' }
-                    ]
-                ]
-            }, delay);
-        }
-
-        function showOrdersInChat() {
-            if (orders.length === 0) {
-                appendBotMessage({
-                    html: `
-                        <p class="font-semibold mb-1">📦 Aucune commande enregistrée</p>
-                        <p class="text-xs opacity-80">Ouvrez notre boutique pour passer votre première commande !</p>
-                    `,
-                    inlineKeyboard: [
-                        [{ text: '🛍️ Ouvrir la Boutique', onClick: "openMiniApp('shop')", isWebApp: true }]
-                    ]
-                });
-                return;
-            }
-
-            let listHtml = `<p class="font-bold mb-2">📦 Vos commandes (${orders.length})</p><div class="space-y-2">`;
-            orders.forEach(o => {
-                listHtml += `
-                    <div class="text-xs bg-black/5 dark:bg-white/5 p-2.5 rounded-xl">
-                        <div class="flex justify-between font-bold mb-0.5">
-                            <span class="font-mono text-[#3390ec]">${o.id}</span>
-                            <span>${formatPrice(o.total)}</span>
-                        </div>
-                        <div class="opacity-85 mb-1">${escapeHtml(o.summary)}</div>
-                        <div class="text-[11px] opacity-70 flex justify-between">
-                            <span>${o.status}</span>
-                            <span>${o.time}</span>
-                        </div>
-                    </div>
-                `;
-            });
-            listHtml += `</div>`;
-
-            appendBotMessage({
-                html: listHtml,
-                inlineKeyboard: [
-                    [{ text: '🛍️ Retourner dans la Boutique', onClick: "openMiniApp('shop')", isWebApp: true }]
-                ]
-            });
-        }
-
-        function showSupportInChat() {
-            appendBotMessage({
-                html: `
-                    <p class="font-bold mb-1">💬 Support & Questions Fréquentes</p>
-                    <ul class="text-xs space-y-1 opacity-90 list-disc pl-4">
-                        <li><b>Expédition :</b> Sous 24h avec suivi colis envoyé ici dans le chat.</li>
-                        <li><b>Code Promo :</b> Utilisez <code>WELCOME10</code> dans l'application (-10%).</li>
-                        <li><b>Retours :</b> 30 jours satisfait ou remboursé.</li>
-                    </ul>
-                `,
-                inlineKeyboard: [
-                    [{ text: '🛍️ Ouvrir la Boutique', onClick: "openMiniApp('shop')", isWebApp: true }]
-                ]
-            });
-        }
-
-        function handleFormSubmit(e) {
-            e.preventDefault();
-            const input = document.getElementById('chat-input');
-            const text = input.value.trim();
-            if (!text) return;
-            input.value = '';
-            sendUserCommand(text);
-        }
-
-        function sendUserCommand(text) {
-            document.getElementById('slash-menu').classList.add('hidden');
-            appendUserMessage(text);
-            const lower = text.toLowerCase();
-
-            if (lower === '/start' || lower === 'bonjour' || lower === 'salut' || lower === 'menu') {
-                sendBotWelcome();
-            } else if (lower.includes('commande')) {
-                showOrdersInChat();
-            } else if (lower.includes('support') || lower.includes('aide') || lower.includes('faq')) {
-                showSupportInChat();
-            } else {
-                appendBotMessage({
-                    html: `🛍️ Tous nos articles, tarifs et disponibilités en temps réel se trouvent dans notre application boutique :`,
-                    inlineKeyboard: [
-                        [{ text: '🛍️ Lancer la Boutique', onClick: "openMiniApp('shop')", isWebApp: true }]
-                    ]
-                });
-            }
-        }
-
-        // --- 5. CONTRÔLE DE LA TELEGRAM MINI APP (WEBAPP SHEET) ---
-        function openMiniApp(initialView = 'shop') {
-            document.getElementById('miniapp-backdrop').classList.add('open');
-            document.getElementById('miniapp-sheet').classList.add('open');
-            switchWebAppView(initialView);
-            renderWebAppCategories();
-            renderWebAppProducts();
-            updateWebAppMainButton();
-        }
-
-        function closeMiniApp() {
-            closeProductDetail();
-            document.getElementById('miniapp-backdrop').classList.remove('open');
-            document.getElementById('miniapp-sheet').classList.remove('open');
-        }
-
-        function handleWebAppHeaderBack() {
-            if (activeWebAppView === 'cart') {
-                switchWebAppView('shop');
-            } else {
-                closeMiniApp();
-            }
-        }
-
-        function switchWebAppView(view) {
-            activeWebAppView = view;
-            const shopView = document.getElementById('webapp-view-shop');
-            const cartView = document.getElementById('webapp-view-cart');
-            const leftBtn = document.getElementById('webapp-left-btn');
-
-            if (view === 'shop') {
-                shopView.classList.remove('hidden');
-                cartView.classList.add('hidden');
-                leftBtn.textContent = 'Fermer';
-            } else {
-                shopView.classList.add('hidden');
-                cartView.classList.remove('hidden');
-                leftBtn.textContent = '‹ Retour';
-                renderWebAppCart();
-            }
-            updateWebAppMainButton();
-        }
-
-        function renderWebAppCategories() {
-            const container = document.getElementById('webapp-category-pills');
-            const categories = ['Tout', ...new Set(products.map(p => p.category))];
-
-            container.innerHTML = categories.map(cat => `
-                <button 
-                    onclick="selectWebAppCategory('${escapeHtml(cat)}')" 
-                    class="webapp-pill ${activeCategory === cat ? 'active' : ''} px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition">
-                    ${escapeHtml(cat)}
-                </button>
-            `).join('');
-        }
-
-        function selectWebAppCategory(cat) {
-            activeCategory = cat;
-            renderWebAppCategories();
-            renderWebAppProducts();
-        }
-
-        function renderWebAppProducts() {
-            const grid = document.getElementById('webapp-product-grid');
-            const query = document.getElementById('webapp-search-input').value.trim().toLowerCase();
-
-            const filtered = products.filter(p => {
-                const matchCat = activeCategory === 'Tout' || p.category === activeCategory;
-                const matchQuery = !query || p.name.toLowerCase().includes(query) || p.shortSpec.toLowerCase().includes(query);
-                return matchCat && matchQuery;
-            });
-
-            if (filtered.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-2 text-center py-10 opacity-60 text-xs">
-                        Aucun article ne correspond à votre recherche.
-                    </div>
-                `;
-                return;
-            }
-
-            grid.innerHTML = filtered.map(p => `
-                <div onclick="openProductDetail('${p.id}')" class="webapp-card rounded-2xl overflow-hidden flex flex-col cursor-pointer hover:scale-[1.015] active:scale-[0.98] shadow-sm">
-                    <div class="h-28 bg-gradient-to-br ${p.gradient} flex items-center justify-center relative">
-                        <span class="text-5xl drop-shadow-sm">${p.emoji}</span>
-                        ${p.badge ? `<span class="absolute top-2 left-2 bg-[#3390ec] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">${escapeHtml(p.badge)}</span>` : ''}
-                    </div>
-                    <div class="p-2.5 flex-1 flex flex-col justify-between">
-                        <div>
-                            <h4 class="font-bold text-xs leading-snug line-clamp-1">${escapeHtml(p.name)}</h4>
-                            <p class="text-[10.5px] opacity-65 mt-0.5 line-clamp-1">${escapeHtml(p.shortSpec)}</p>
-                        </div>
-                        <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-black/5 dark:border-white/5">
-                            <span class="font-extrabold text-xs text-[#3390ec]">${formatPrice(p.price)}</span>
-                            <button 
-                                onclick="event.stopPropagation(); quickAddToCart('${p.id}')" 
-                                class="w-7 h-7 rounded-full bg-[#3390ec] text-white flex items-center justify-center font-bold text-sm shadow-sm hover:opacity-90 active:scale-90 transition"
-                                title="Ajouter au panier">
-                                +
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        // --- 6. FICHE DÉTAIL PRODUIT DANS LA MINI APP ---
-        function openProductDetail(prodId) {
-            const prod = products.find(p => p.id === prodId);
-            if (!prod) return;
-
-            selectedProduct = prod;
-            selectedVariant = (prod.variants && prod.variants[0]) ? prod.variants[0] : 'Standard';
-            detailQty = 1;
-
-            renderProductDetailContent();
-            document.getElementById('webapp-detail-backdrop').classList.remove('hidden');
-            document.getElementById('webapp-detail-drawer').classList.add('open');
-        }
-
-        function closeProductDetail() {
-            document.getElementById('webapp-detail-backdrop').classList.add('hidden');
-            document.getElementById('webapp-detail-drawer').classList.remove('open');
-            selectedProduct = null;
-        }
-
-        function renderProductDetailContent() {
-            if (!selectedProduct) return;
-            const p = selectedProduct;
-
-            const variantsHtml = (p.variants && p.variants.length > 0) ? `
-                <div class="mt-3">
-                    <div class="text-xs font-semibold opacity-75 mb-1.5">Option / Finition :</div>
-                    <div class="flex flex-wrap gap-1.5">
-                        ${p.variants.map(v => `
-                            <button 
-                                onclick="selectDetailVariant('${escapeHtml(v)}')" 
-                                class="webapp-pill ${selectedVariant === v ? 'active' : ''} px-3 py-1 rounded-lg text-xs font-medium transition">
-                                ${escapeHtml(v)}
-                            </button>
-                        `).join('')}
-                    </div>
-                </div>
-            ` : '';
-
-            document.getElementById('webapp-detail-content').innerHTML = `
-                <div class="h-32 rounded-2xl bg-gradient-to-br ${p.gradient} flex items-center justify-center relative mb-3">
-                    <span class="text-6xl">${p.emoji}</span>
-                    ${p.badge ? `<span class="absolute top-2.5 right-2.5 bg-[#3390ec] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(p.badge)}</span>` : ''}
-                </div>
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <span class="text-[11px] font-semibold text-[#3390ec] uppercase tracking-wider">${escapeHtml(p.category)}</span>
-                        <h3 class="font-extrabold text-base leading-tight">${escapeHtml(p.name)}</h3>
-                    </div>
-                    <div class="font-extrabold text-lg text-[#3390ec]">${formatPrice(p.price)}</div>
-                </div>
-                <p class="text-xs opacity-80 leading-relaxed mt-2">${escapeHtml(p.desc)}</p>
-                ${variantsHtml}
-                <div class="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-black/10 dark:border-white/10">
-                    <div class="flex items-center gap-2 webapp-card rounded-xl px-2 py-1">
-                        <button onclick="changeDetailQty(-1)" class="w-7 h-7 rounded-lg font-bold text-base hover:bg-black/5 dark:hover:bg-white/10">−</button>
-                        <span class="font-bold text-sm w-5 text-center">${detailQty}</span>
-                        <button onclick="changeDetailQty(1)" class="w-7 h-7 rounded-lg font-bold text-base hover:bg-black/5 dark:hover:bg-white/10">+</button>
-                    </div>
-                    <button onclick="confirmAddFromDetail()" class="flex-1 bg-[#3390ec] hover:opacity-95 text-white font-bold text-xs py-3 px-4 rounded-xl shadow-md transition">
-                        Ajouter • ${formatPrice(p.price * detailQty)}
-                    </button>
-                </div>
-            `;
-        }
-
-        function selectDetailVariant(v) {
-            selectedVariant = v;
-            renderProductDetailContent();
-        }
-
-        function changeDetailQty(delta) {
-            detailQty = Math.max(1, detailQty + delta);
-            renderProductDetailContent();
-        }
-
-        function confirmAddFromDetail() {
-            if (!selectedProduct) return;
-            addItemToCart(selectedProduct.id, selectedVariant, detailQty);
-            showToast(`${selectedProduct.name} ajouté !`);
-            closeProductDetail();
-        }
-
-        function quickAddToCart(prodId) {
-            const prod = products.find(p => p.id === prodId);
-            if (!prod) return;
-            const defaultVar = (prod.variants && prod.variants[0]) ? prod.variants[0] : 'Standard';
-            addItemToCart(prod.id, defaultVar, 1);
-            showToast(`+1 ${prod.name}`);
-        }
-
-        // --- 7. PANIER, PROMO & MAINBUTTON TELEGRAM ---
-        function addItemToCart(productId, variant, qty) {
-            const key = `${productId}__${variant}`;
-            const existing = cart.find(item => item.key === key);
-            if (existing) {
-                existing.qty += qty;
-            } else {
-                cart.push({ key, productId, variant, qty });
-            }
-            updateWebAppMainButton();
-        }
-
-        function updateCartItemQty(key, delta) {
-            const idx = cart.findIndex(item => item.key === key);
-            if (idx === -1) return;
-            cart[idx].qty += delta;
-            if (cart[idx].qty <= 0) {
-                cart.splice(idx, 1);
-            }
-            renderWebAppCart();
-            updateWebAppMainButton();
-        }
-
-        function clearWebAppCart() {
-            cart = [];
-            discountRate = 0;
-            appliedPromoCode = '';
-            switchWebAppView('shop');
-        }
-
-        function getCartTotals() {
-            const count = cart.reduce((sum, item) => sum + item.qty, 0);
-            const subtotal = cart.reduce((sum, item) => {
-                const p = products.find(prod => prod.id === item.productId);
-                return sum + (p ? p.price * item.qty : 0);
-            }, 0);
-            const discount = subtotal * discountRate;
-            const total = Math.max(0, subtotal - discount);
-            return { count, subtotal, discount, total };
-        }
-
-        function applyPromoCode() {
-            const input = document.getElementById('webapp-promo-input');
-            const feedback = document.getElementById('promo-feedback');
-            const code = input.value.trim().toUpperCase();
-
-            feedback.classList.remove('hidden');
-            if (code === 'WELCOME10') {
-                discountRate = 0.10;
-                appliedPromoCode = 'WELCOME10';
-                feedback.className = 'text-[11px] font-medium text-emerald-500';
-                feedback.textContent = '✓ Code WELCOME10 appliqué (-10% sur votre panier)';
-            } else {
-                discountRate = 0;
-                appliedPromoCode = '';
-                feedback.className = 'text-[11px] font-medium text-rose-500';
-                feedback.textContent = '✕ Code invalide. Essayez WELCOME10';
-            }
-            renderWebAppCart();
-            updateWebAppMainButton();
-        }
-
-        function renderWebAppCart() {
-            const container = document.getElementById('webapp-cart-items');
-            const summaryEl = document.getElementById('webapp-cart-summary');
-
-            if (cart.length === 0) {
-                container.innerHTML = `
-                    <div class="webapp-card rounded-2xl p-6 text-center space-y-2">
-                        <div class="text-3xl">🛒</div>
-                        <p class="font-bold text-sm">Votre panier est vide</p>
-                        <button onclick="switchWebAppView('shop')" class="mt-2 bg-[#3390ec] text-white text-xs font-semibold px-4 py-2 rounded-xl">
-                            Parcourir les articles
-                        </button>
-                    </div>
-                `;
-                summaryEl.innerHTML = '';
-                return;
-            }
-
-            container.innerHTML = cart.map(item => {
-                const p = products.find(prod => prod.id === item.productId);
-                if (!p) return '';
-                return `
-                    <div class="webapp-card rounded-2xl p-2.5 flex items-center justify-between gap-2.5">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${p.gradient} flex items-center justify-center text-2xl shrink-0">
-                                ${p.emoji}
-                            </div>
-                            <div class="min-w-0">
-                                <div class="font-bold text-xs truncate">${escapeHtml(p.name)}</div>
-                                <div class="text-[10.5px] opacity-65">${escapeHtml(item.variant)} • ${formatPrice(p.price)}</div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="updateCartItemQty('${escapeHtml(item.key)}', -1)" class="w-6 h-6 rounded-lg bg-black/5 dark:bg-white/10 font-bold text-xs">−</button>
-                            <span class="font-bold text-xs w-4 text-center">${item.qty}</span>
-                            <button onclick="updateCartItemQty('${escapeHtml(item.key)}', 1)" class="w-6 h-6 rounded-lg bg-black/5 dark:bg-white/10 font-bold text-xs">+</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            const { subtotal, discount, total } = getCartTotals();
-            summaryEl.innerHTML = `
-                <div class="flex justify-between opacity-75">
-                    <span>Sous-total</span>
-                    <span>${formatPrice(subtotal)}</span>
-                </div>
-                ${discount > 0 ? `
-                <div class="flex justify-between text-emerald-500 font-medium">
-                    <span>Réduction (${appliedPromoCode})</span>
-                    <span>-${formatPrice(discount)}</span>
-                </div>` : ''}
-                <div class="flex justify-between opacity-75">
-                    <span>Livraison Express</span>
-                    <span class="text-emerald-500 font-semibold">Gratuite</span>
-                </div>
-                <div class="flex justify-between font-extrabold text-sm pt-2 border-t border-black/10 dark:border-white/10">
-                    <span>Total TTC</span>
-                    <span class="text-[#3390ec]">${formatPrice(total)}</span>
-                </div>
-            `;
-        }
-
-        function updateWebAppMainButton() {
-            const bar = document.getElementById('webapp-mainbutton-bar');
-            const label = document.getElementById('main-btn-label');
-            const priceEl = document.getElementById('main-btn-price');
-            const { count, total } = getCartTotals();
-
-            if (count === 0) {
-                bar.classList.add('hidden');
-                return;
-            }
-
-            bar.classList.remove('hidden');
-            priceEl.textContent = formatPrice(total);
-
-            if (activeWebAppView === 'shop') {
-                label.textContent = `🛒 Voir le panier (${count})`;
-            } else {
-                label.textContent = `💳 Valider et payer`;
-            }
-        }
-
-        // Simulation de Telegram.WebApp.sendData() vers le Bot Chat
-        function handleMainButtonClick() {
-            const { count, total } = getCartTotals();
-            if (count === 0) return;
-
-            if (activeWebAppView === 'shop') {
-                switchWebAppView('cart');
-                return;
-            }
-
-            // Finalisation de la commande depuis la Mini App
-            const customerName = document.getElementById('webapp-customer-name').value.trim() || 'Client Telegram';
-            const customerAddress = document.getElementById('webapp-customer-address').value.trim() || 'Adresse non précisée';
-            const orderId = 'NV-' + Math.floor(100000 + Math.random() * 900000);
-
-            const summaryLines = cart.map(item => {
-                const p = products.find(prod => prod.id === item.productId);
-                return `${item.qty}× ${p ? p.name : 'Article'} (${item.variant})`;
-            });
-
-            orders.unshift({
-                id: orderId,
-                total,
-                summary: summaryLines.join(', '),
-                status: 'Payée • En préparation 📦',
-                time: getCurrentTime()
-            });
-
-            // Fermeture automatique de la Mini App (tg.close())
-            cart = [];
-            discountRate = 0;
-            appliedPromoCode = '';
-            updateWebAppMainButton();
-            closeMiniApp();
-
-            // Envoi du reçu de commande dans le chat Telegram (simulation web_app_data)
-            appendBotMessage({
-                html: `
-                    <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-2.5 mb-2">
-                        <p class="font-bold text-emerald-500 text-sm">✅ Commande reçue via Mini App !</p>
-                        <p class="text-xs mt-0.5">Référence : <b class="font-mono">${orderId}</b></p>
-                    </div>
-                    <p class="text-xs mb-1"><b>Articles :</b><br>${summaryLines.map(l => '• ' + escapeHtml(l)).join('<br>')}</p>
-                    <p class="text-xs mb-1"><b>Client :</b> ${escapeHtml(customerName)}</p>
-                    <p class="text-xs mb-1.5"><b>Livraison :</b> ${escapeHtml(customerAddress)}</p>
-                    <p class="text-xs font-bold text-[#3390ec]">Total réglé : ${formatPrice(total)}</p>
-                `,
-                inlineKeyboard: [
-                    [{ text: '📦 Suivre mes commandes', onClick: 'showOrdersInChat()' }],
-                    [{ text: '🛍️ Rouvrir la Boutique', onClick: "openMiniApp('shop')", isWebApp: true }]
-                ]
-            }, 350);
-        }
-
-        // --- 8. PANNEAU ADMIN & GÉNÉRATEUR DE CODE PRODUCTION ---
-        function switchAdminTab(tab) {
-            const prodPanel = document.getElementById('admin-panel-products');
-            const codePanel = document.getElementById('admin-panel-code');
-            const tabProdBtn = document.getElementById('tab-products');
-            const tabCodeBtn = document.getElementById('tab-code');
-
-            if (tab === 'products') {
-                prodPanel.classList.remove('hidden');
-                codePanel.classList.add('hidden');
-                tabProdBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition';
-                tabCodeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-            } else {
-                prodPanel.classList.add('hidden');
-                codePanel.classList.remove('hidden');
-                tabCodeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition';
-                tabProdBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-                updateGeneratedCode();
-            }
-        }
-
-        function handleAddProduct(e) {
-            e.preventDefault();
-            const name = document.getElementById('prod-name').value.trim();
-            const price = parseFloat(document.getElementById('prod-price').value);
-            const badge = document.getElementById('prod-badge').value.trim();
-            const category = document.getElementById('prod-category').value;
-            const emoji = document.getElementById('prod-emoji').value;
-            const desc = document.getElementById('prod-desc').value.trim();
-
-            const gradients = [
-                'from-sky-500/20 to-blue-600/20',
-                'from-emerald-500/20 to-teal-600/20',
-                'from-purple-500/20 to-indigo-600/20',
-                'from-amber-500/20 to-orange-600/20'
-            ];
-
-            products.unshift({
-                id: 'p' + Date.now(),
-                name,
-                category,
-                price,
-                badge,
-                emoji,
-                gradient: gradients[Math.floor(Math.random() * gradients.length)],
-                variants: ['Standard', 'Édition Pro'],
-                shortSpec: desc.slice(0, 34) + (desc.length > 34 ? '...' : ''),
-                desc
-            });
-
-            renderAdminProductList();
-            renderWebAppCategories();
-            renderWebAppProducts();
-            updateGeneratedCode();
-            e.target.reset();
-            showToast(`"${name}" ajouté à la Mini App !`);
-        }
-
-        function deleteProduct(id) {
-            products = products.filter(p => p.id !== id);
-            cart = cart.filter(c => c.productId !== id);
-            renderAdminProductList();
-            renderWebAppCategories();
-            renderWebAppProducts();
-            updateWebAppMainButton();
-            updateGeneratedCode();
-            showToast('Article supprimé');
-        }
-
-        function resetCatalog() {
-            products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-            cart = [];
-            renderAdminProductList();
-            renderWebAppCategories();
-            renderWebAppProducts();
-            updateWebAppMainButton();
-            updateGeneratedCode();
-            showToast('Catalogue réinitialisé');
-        }
-
-        function renderAdminProductList() {
-            const listEl = document.getElementById('admin-product-list');
-            document.getElementById('admin-product-count').textContent = products.length;
-
-            listEl.innerHTML = products.map(p => `
-                <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 px-3 py-2 rounded-xl text-xs">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="text-lg">${p.emoji}</span>
-                        <div class="truncate">
-                            <div class="font-semibold text-slate-200 truncate">${escapeHtml(p.name)}</div>
-                            <div class="text-slate-400 text-[11px]">${escapeHtml(p.category)} • <span class="text-sky-400 font-semibold">${formatPrice(p.price)}</span></div>
-                        </div>
-                    </div>
-                    <button onclick="deleteProduct('${p.id}')" class="text-slate-500 hover:text-rose-400 p-1.5 transition" title="Supprimer">
-                        ✕
-                    </button>
-                </div>
-            `).join('');
-        }
-
-        function selectCodePart(part) {
-            currentCodePart = part;
-            document.getElementById('code-tab-bot_python').className = part === 'bot_python'
-                ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition'
-                : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition';
-            document.getElementById('code-tab-webapp_html').className = part === 'webapp_html'
-                ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition'
-                : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition';
-            updateGeneratedCode();
-        }
-
-        function updateGeneratedCode() {
-            const textarea = document.getElementById('bot-source-code');
-            const cleanCatalog = JSON.stringify(
-                products.map(({ id, name, category, price, desc }) => ({ id, name, category, price, desc })),
-                null,
-                2
-            );
-
-            if (currentCodePart === 'bot_python') {
-                textarea.value = `# Installation : pip install aiogram==3.13.1
-import asyncio
-import json
-from aiogram import Bot, Dispatcher, F, types
-from aiogram.filters import CommandStart
-from aiogram.types import (
-    InlineKeyboardMarkup, InlineKeyboardButton,
-    WebAppInfo, MenuButtonWebApp
-)
-
-BOT_TOKEN = "VOTRE_TOKEN_BOTFATHER"
-WEBAPP_URL = "https://votre-boutique.vercel.app"  # URL HTTPS de index.html
-
-bot = Bot(token=BOT_TOKEN)
-dp = Dispatcher()
-
-@dp.message(CommandStart())
-async def cmd_start(message: types.Message):
-    # Configure le bouton bleu "Boutique" à côté de la barre de saisie
-    await bot.set_chat_menu_button(
-        chat_id=message.chat.id,
-        menu_button=MenuButtonWebApp(text="🛍️ Boutique", web_app=WebAppInfo(url=WEBAPP_URL))
-    )
-
-    # Message d'accueil épuré qui ouvre la Mini App
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(
-            text="🛍️ Ouvrir la Boutique (Mini App)",
-            web_app=WebAppInfo(url=WEBAPP_URL)
-        )],
-        [InlineKeyboardButton(text="💬 Support / FAQ", callback_data="support")]
-    ])
-
-    await message.answer(
-        "👋 *Bienvenue sur NovaStore !*\\n\\n"
-        "Cliquez sur le bouton ci-dessous pour ouvrir notre application boutique directement dans Telegram :",
-        parse_mode="Markdown",
-        reply_markup=keyboard
-    )
-
-# Réception des données envoyées par Telegram.WebApp.sendData()
-@dp.message(F.web_app_data)
-async def handle_webapp_order(message: types.Message):
-    data = json.loads(message.web_app_data.data)
-    articles = "\\n".join([f"• {item['qty']}x {item['name']}" for item in data["items"]])
-    await message.answer(
-        f"✅ *Commande confirmée !*\\n\\n{articles}\\n\\n"
-        f"💳 Total : *{data['total']:.2f} €*\\n"
-        f"📍 Livraison : {data['address']}",
-        parse_mode="Markdown"
-    )
-
-async def main():
-    await dp.start_polling(bot)
-
-if __name__ == "__main__":
-    asyncio.run(main())`;
-            } else {
-                textarea.value = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NovaStore Mini App</title>
-  <!-- SDK Officiel Telegram Mini Apps -->
-  <script src="https://telegram.org/js/telegram-web-app.js"><\/script>
-  <style>
-    body {
-      font-family: system-ui, sans-serif;
-      background: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #111827);
-      padding: 16px;
-    }
-    .card {
-      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
-      border-radius: 14px; padding: 12px; margin-bottom: 10px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    button {
-      background: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      border: none; border-radius: 10px; padding: 8px 14px; font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <h2>🛍️ NovaStore</h2>
-  <div id="list"></div>
-
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand(); // Ouvre la Mini App en plein écran
-
-    const CATALOGUE = ${cleanCatalog};
-    const panier = [];
-
-    document.getElementById('list').innerHTML = CATALOGUE.map(p => \`
-      <div class="card">
-        <div><b>\${p.name}</b><br><small>\${p.price.toFixed(2)} €</small></div>
-        <button onclick="ajouter('\${p.id}')">+ Ajouter</button>
-      </div>
-    \`).join('');
-
-    function ajouter(id) {
-      const prod = CATALOGUE.find(p => p.id === id);
-      panier.push({ name: prod.name, price: prod.price, qty: 1 });
-      const total = panier.reduce((s, i) => s + i.price * i.qty, 0);
-      tg.MainButton.setText(\`Commander (\${total.toFixed(2)} €)\`);
-      tg.MainButton.show();
-    }
-
-    // Envoie la commande au bot Telegram et ferme la Mini App
-    tg.MainButton.onClick(() => {
-      const total = panier.reduce((s, i) => s + i.price * i.qty, 0);
-      tg.sendData(JSON.stringify({ items: panier, total, address: "Adresse client" }));
-      tg.close();
-    });
-  <\/script>
-</body>
-</html>`;
-            }
-        }
-
-        function copyBotCode() {
-            const textarea = document.getElementById('bot-source-code');
-            textarea.select();
-            textarea.setSelectionRange(0, 99999);
-            document.execCommand('copy');
-            showToast('Code copié dans le presse-papiers !');
-        }
-
-        // --- 9. INITIALISATION ---
-        window.onload = function () {
-            document.getElementById('clock-time').textContent = getCurrentTime();
-            setInterval(() => {
-                document.getElementById('clock-time').textContent = getCurrentTime();
-            }, 30000);
-
-            renderAdminProductList();
-            updateGeneratedCode();
-            sendBotWelcome(200);
-        };
-    </script>
 </body>
 </html>
